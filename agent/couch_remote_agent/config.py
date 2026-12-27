@@ -35,6 +35,9 @@ class Config:
     bind: str
     token: str  # canonical form
     shortcuts: tuple[Shortcut, ...]
+    # False: only loopback and Tailscale peers may connect. The session is not encrypted,
+    # so plain-LAN use (where others on the network could read or hijack it) is opt-in.
+    allow_lan: bool = False
 
 
 def default_path() -> Path:
@@ -78,6 +81,7 @@ def _create(path: Path) -> None:
         "port": DEFAULT_PORT,
         "bind": DEFAULT_BIND,
         "token": auth.generate_token(),
+        "allow_lan": False,
         "shortcuts": default_shortcuts(),
     }
     # Write aside, then link into place: no half-written file, and if another
@@ -124,7 +128,9 @@ def _validate(data: object) -> Config:
     _require(isinstance(raw, list), "'shortcuts' must be a list")
     shortcuts = tuple(_shortcut(i, item) for i, item in enumerate(raw))
     _require(len({s.name for s in shortcuts}) == len(shortcuts), "shortcut names must be unique")
-    return Config(port, bind, auth.canonical_token(token), shortcuts)
+    allow_lan = data.get("allow_lan", False)
+    _require(type(allow_lan) is bool, "'allow_lan' must be true or false")
+    return Config(port, bind, auth.canonical_token(token), shortcuts, allow_lan)
 
 
 def _shortcut(index: int, item: object) -> Shortcut:

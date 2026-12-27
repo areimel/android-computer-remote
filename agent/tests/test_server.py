@@ -210,3 +210,18 @@ class ServerTest(unittest.IsolatedAsyncioTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PeerAllowedTest(unittest.TestCase):
+    def test_default_allows_only_loopback_and_tailscale(self):
+        from couch_remote_agent.server import peer_allowed
+
+        for host in ("127.0.0.1", "::1", "100.98.9.23", "fd7a:115c:a1e0::1", "::ffff:127.0.0.1"):
+            self.assertTrue(peer_allowed(host, False), host)
+        for host in ("192.168.1.20", "10.0.0.5", "8.8.8.8", "100.128.0.1", "fe80::1%eth0", "junk"):
+            self.assertFalse(peer_allowed(host, False), host)
+
+    def test_allow_lan_accepts_everything(self):
+        from couch_remote_agent.server import peer_allowed
+
+        self.assertTrue(peer_allowed("192.168.1.20", True))

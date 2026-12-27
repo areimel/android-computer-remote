@@ -42,9 +42,9 @@ info "Delete it yourself if you no longer want it."
 step "System files to remove (needs sudo, run these yourself)"
 info "sudo rm -f /etc/udev/rules.d/70-couch-remote-uinput.rules /etc/modules-load.d/couch-remote-uinput.conf"
 info "sudo udevadm control --reload-rules"
-if id -nG | tr ' ' '\n' | grep -qx input; then
-  info "If the installer added you to the 'input' group and you want that undone:"
-  info "  sudo gpasswd -d $(id -un) input"
+if id -nG | tr ' ' '\n' | grep -qx couch-remote; then
+  info "If the installer added you to the 'couch-remote' group and you want that undone:"
+  info "  sudo gpasswd -d $(id -un) couch-remote"
 fi
 
 printf '\nDone.\n'

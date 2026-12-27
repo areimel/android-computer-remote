@@ -36,7 +36,7 @@ The agent creates a token on first run: 16 characters from `ABCDEFGHJKLMNPQRSTUV
    ```
    After `bad_token` the agent waits 1 second, then closes. Any message other than `auth` before pairing gets `error` code `not_paired` and the connection is closed.
 
-The token never crosses the network. The rest of the session is not encrypted; on Tailscale the tunnel encrypts it, on plain WiFi it is readable by others on the network.
+The token never crosses the network. The rest of the session is neither encrypted nor signed: on Tailscale the tunnel does both, but on plain WiFi someone on the same network could read the keystrokes or take over a paired session. For that reason the agent only accepts Tailscale and local peers unless `allow_lan` is set (see Agent config).
 
 ## Commands (client → agent, after `ready`)
 
@@ -62,7 +62,7 @@ Key names are Linux evdev names. The agent accepts any `KEY_*` name in its table
 
 - Navigation: `KEY_UP` `KEY_DOWN` `KEY_LEFT` `KEY_RIGHT` `KEY_ENTER` `KEY_ESC` `KEY_BACKSPACE` `KEY_DELETE` `KEY_TAB` `KEY_SPACE` `KEY_HOME` `KEY_END` `KEY_PAGEUP` `KEY_PAGEDOWN`
 - Modifiers: `KEY_LEFTCTRL` `KEY_LEFTSHIFT` `KEY_LEFTALT` `KEY_LEFTMETA`
-- Letters and function keys used in shortcuts: `KEY_F` `KEY_L` `KEY_R` `KEY_W` `KEY_F4` `KEY_F5` `KEY_F11` (the agent's table has all of `KEY_A`…`KEY_Z`, `KEY_0`…`KEY_9`, `KEY_F1`…`KEY_F12` and the punctuation keys)
+- Letters and function keys used in shortcuts: `KEY_F` `KEY_L` `KEY_R` `KEY_W` `KEY_F4` `KEY_F5` `KEY_F10` `KEY_F11` (the agent's table has all of `KEY_A`…`KEY_Z`, `KEY_0`…`KEY_9`, `KEY_F1`…`KEY_F12` and the punctuation keys)
 - Media: `KEY_PLAYPAUSE` `KEY_NEXTSONG` `KEY_PREVIOUSSONG` `KEY_REWIND` `KEY_FASTFORWARD` `KEY_VOLUMEUP` `KEY_VOLUMEDOWN` `KEY_MUTE`
 - Browser: `KEY_BACK` `KEY_FORWARD`
 
@@ -75,11 +75,14 @@ Key names are Linux evdev names. The agent accepts any `KEY_*` name in its table
   "port": 47600,
   "bind": "0.0.0.0",
   "token": "K7QM2XPDR4TNW9HB",
+  "allow_lan": false,
   "shortcuts": [
     {"name": "browser", "label": "Browser", "command": ["firefox"]},
     {"name": "youtube", "label": "YouTube", "command": ["xdg-open", "https://www.youtube.com"]}
   ]
 }
 ```
+
+`allow_lan` (default `false`): the agent refuses connections unless they come from this machine or from a Tailscale address (`100.64.0.0/10`, `fd7a:115c:a1e0::/48`). A refused connection is closed before the challenge. Set it to `true` to accept clients on the plain local network; see the warning under Handshake first.
 
 `command` is an argument list run without a shell. The app can only ask for a shortcut by `name`; it can never send a command line.

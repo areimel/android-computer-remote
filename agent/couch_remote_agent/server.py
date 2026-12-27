@@ -6,6 +6,7 @@ Logging never includes the token or what was typed.
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import logging
 import socket
 
@@ -14,6 +15,25 @@ from .backend import InputBackend
 from .config import Config
 
 log = logging.getLogger("couch_remote_agent")
+
+# Peers trusted without "allow_lan": this machine, and Tailscale's address ranges, where
+# the tunnel encrypts and authenticates traffic that this protocol leaves in the clear.
+TRUSTED_NETWORKS = tuple(
+    ipaddress.ip_network(n) for n in ("127.0.0.0/8", "::1/128", "100.64.0.0/10", "fd7a:115c:a1e0::/48")
+)
+
+
+def peer_allowed(host: str, allow_lan: bool) -> bool:
+    if allow_lan:
+        return True
+    try:
+        address = ipaddress.ip_address(host.split("%")[0])
+    except ValueError:
+        return False
+    if getattr(address, "ipv4_mapped", None):
+        address = address.ipv4_mapped
+    return any(address in network for network in TRUSTED_NETWORKS)
+
 
 AUTH_TIMEOUT_S = 10.0
 BAD_TOKEN_DELAY_S = 1.0
@@ -58,9 +78,16 @@ class AgentServer:
     async def _handle(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         self._connections[writer] = asyncio.current_task()
         peer = writer.get_extra_info("peername")
+        allowed = bool(peer) and peer_allowed(peer[0], self.config.allow_lan)
         peer = f"{peer[0]}:{peer[1]}" if peer else "unknown"
         log.info("connection from %s", peer)
         try:
+            if not allowed:
+                log.warning(
+                    "refused %s: not a Tailscale or local address (set \"allow_lan\": true in "
+                    "the config to accept plain-LAN clients)", peer,
+                )
+                return
             _tune_socket(writer.get_extra_info("socket"))
             if await self._pair(reader, writer, peer):
                 await self._serve(reader, writer)

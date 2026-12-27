@@ -44,7 +44,7 @@ Enter the token in the app. The app accepts it with or without the dash.
 
 ## Connect
 
-Use the PC's Tailscale name or IP address when you can, since Tailscale encrypts the traffic. On home WiFi, use the PC's LAN IP. The port is 47600. The installer prints both addresses.
+Use the PC's Tailscale name or IP address. By default the agent refuses anything that is not a Tailscale or local address, because the session is not encrypted by the app itself. To allow plain home-WiFi clients, set `"allow_lan": true` in the config and restart the agent; others on that network could then read keystrokes or take over a session. The port is 47600.
 
 ## Config and shortcuts
 

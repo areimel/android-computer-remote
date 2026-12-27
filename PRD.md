@@ -127,7 +127,8 @@ Each takes notes from a family of well-known remotes without copying one.
 - The agent serves one client at a time and delays after a wrong token.
 - Messages are validated and clamped; unknown keys and shortcuts are refused.
 - No accounts, analytics or cloud. The app's only network traffic is to the PCs the user adds.
-- Known limit: after pairing, traffic is unencrypted on plain WiFi (keystrokes could be read by someone on the same network). Over Tailscale it is encrypted. Recommended setup is the Tailscale name.
+- The agent accepts only Tailscale and local peers by default. Plain-LAN clients need `"allow_lan": true` in the agent's config.
+- Known limit: after pairing, the app does not encrypt or sign traffic. Over Tailscale the tunnel does. With `allow_lan` on, someone on the same network could read keystrokes or take over a paired session; encrypting the session is on the roadmap.
 
 ## 11. Technical shape
 
@@ -165,7 +166,7 @@ skin → RemoteAction → ActionMap → RemoteCommand → RemoteLink ══ TCP,
 | Next | Volume level and now-playing shown on the remote (agent reports state) |
 | Next | Wake-on-LAN for a sleeping PC |
 | Later | Bluetooth link (phone as HID keyboard/mouse) behind the same `RemoteLink` interface |
-| Later | TLS for use on untrusted WiFi |
+| Next | Encrypted, signed sessions (TLS or a key exchange from the token) so plain WiFi is safe without Tailscale |
 | Later | More skins; per-computer skin choice; tablet and landscape layouts |
 | Later | Unicode typing and other keyboard layouts |
 | Later | Home-screen widget and lock-screen media controls |

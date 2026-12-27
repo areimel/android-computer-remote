@@ -7,7 +7,7 @@ Control a Linux PC from your Android phone like a TV remote, with a touchpad and
 - Type with your phone's keyboard
 - One-tap shortcuts to your apps
 - Three skins (Slate, Grape, Classic), and a new skin is one file
-- Works over home WiFi or Tailscale; paired with a code so only your phone gets in
+- Works over Tailscale (plain home WiFi is opt-in); paired with a code so only your phone gets in
 
 ## How it works
 
@@ -65,7 +65,9 @@ Edit `~/.config/couch-remote/config.json` on the PC and restart the agent (`syst
 
 ## Security
 
-Pairing is an HMAC challenge-response, so the token is never sent. After pairing, traffic is not encrypted by the app. Over Tailscale the tunnel encrypts it; on plain WiFi, others on the same network could read keystrokes. Use the Tailscale name when you can, and don't expose port 47600 to the internet.
+Pairing is an HMAC challenge-response, so the token is never sent. After pairing, the app itself does not encrypt or sign traffic; Tailscale does. So by default the agent only accepts connections from Tailscale addresses and from the PC itself.
+
+To use it on plain home WiFi without Tailscale, set `"allow_lan": true` in the PC's config and restart the agent. Know the trade-off first: anyone on that network could read what you type (including passwords) or take over a paired session. Never expose port 47600 to the internet.
 
 ## Licence
 

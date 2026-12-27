@@ -13,7 +13,8 @@ PORT=47600
 UNIT_NAME="couch-remote-agent.service"
 UDEV_RULE_FILE="/etc/udev/rules.d/70-couch-remote-uinput.rules"
 MODULES_FILE="/etc/modules-load.d/couch-remote-uinput.conf"
-UDEV_RULE='KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput", GROUP="input", MODE="0660"'
+UDEV_RULE='KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput", GROUP="couch-remote", MODE="0660"'
+UINPUT_GROUP="couch-remote"
 
 # Resolve paths from this script's location, not from the current directory.
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -64,6 +65,7 @@ else
   info "  - loading the uinput module now and reloading udev"
   info "sudo may ask for your password now."
 
+  sudo groupadd -f --system "$UINPUT_GROUP"
   printf '%s\n' "$UDEV_RULE" | sudo tee "$UDEV_RULE_FILE" >/dev/null
   printf 'uinput\n' | sudo tee "$MODULES_FILE" >/dev/null
   sudo modprobe uinput || warn "Could not load the uinput module now. A reboot should load it."
@@ -74,11 +76,13 @@ else
     info "/dev/uinput is writable now."
   else
     info "/dev/uinput is still not writable for your user."
-    if id -nG | tr ' ' '\n' | grep -qx input; then
-      info "You are already in the 'input' group."
+    # A group of our own that owns only /dev/uinput. The system 'input' group would also
+    # let every program you run read all keyboards and mice.
+    if id -nG | tr ' ' '\n' | grep -qx "$UINPUT_GROUP"; then
+      info "You are already in the '$UINPUT_GROUP' group."
     else
-      info "Adding $(id -un) to the 'input' group as a fallback (sudo again)."
-      sudo usermod -aG input "$(id -un)"
+      info "Adding $(id -un) to the '$UINPUT_GROUP' group as a fallback (sudo again)."
+      sudo usermod -aG "$UINPUT_GROUP" "$(id -un)"
     fi
     NEEDS_RELOGIN=1
     warn "Log out of your desktop session and log back in once. Group changes only apply to new sessions. The agent will start at that login."
