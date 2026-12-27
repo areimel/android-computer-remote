@@ -12,7 +12,7 @@ This file is the single source of truth for what the app and the PC agent say to
 
 ## Pairing token
 
-The agent creates a token on first run: 8 characters from `ABCDEFGHJKLMNPQRSTUVWXYZ23456789` (no `I`, `O`, `0`, `1`). It is shown to the user as `XXXX-XXXX`.
+The agent creates a token on first run: 16 characters from `ABCDEFGHJKLMNPQRSTUVWXYZ23456789` (no `I`, `O`, `0`, `1`), which is 80 bits. It is shown to the user in groups of four: `XXXX-XXXX-XXXX-XXXX`. The length matters: someone who records a handshake on plain WiFi can test guesses offline, so the token must be too long to guess.
 
 **Canonical form:** uppercase, with spaces and dashes removed. Both sides use the canonical form as the HMAC key. The app canonicalises whatever the user types.
 
@@ -74,7 +74,7 @@ Key names are Linux evdev names. The agent accepts any `KEY_*` name in its table
 {
   "port": 47600,
   "bind": "0.0.0.0",
-  "token": "K7QM2XPD",
+  "token": "K7QM2XPDR4TNW9HB",
   "shortcuts": [
     {"name": "browser", "label": "Browser", "command": ["firefox"]},
     {"name": "youtube", "label": "YouTube", "command": ["xdg-open", "https://www.youtube.com"]}

@@ -30,7 +30,7 @@ cd agent
 ./install.sh
 ```
 
-The installer asks for `sudo` once (to let your user write to `/dev/uinput`), starts the agent as a user service, and prints a pairing token such as `K7QM-2XPD`. To see it again: `python3 -m couch_remote_agent --show-token`.
+The installer asks for `sudo` once (to let your user write to `/dev/uinput`), starts the agent as a user service, and prints a pairing token such as `K7QM-2XPD-R4TN-W9HB`. To see it again: `python3 -m couch_remote_agent --show-token`.
 
 ### 2. On the phone
 
@@ -45,7 +45,7 @@ Open Couch Remote, add a computer (its Tailscale name or IP address, and the tok
 
 ```bash
 ./gradlew testDebugUnitTest
-python3 -m pytest agent/tests
+python3 -m unittest discover -s agent/tests -t agent
 cd agent && python3 -m couch_remote_agent --dry-run   # logs events instead of injecting them
 ```
 

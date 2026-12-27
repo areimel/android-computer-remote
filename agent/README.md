@@ -1,0 +1,136 @@
+# Couch Remote PC agent
+
+A small Python program that runs on the PC in the living room. It listens on TCP port 47600 for commands from the Couch Remote app on your phone and turns them into keyboard, mouse and media key presses. It also starts shortcuts (apps or URLs) from its config file.
+
+It creates a virtual keyboard and mouse through `/dev/uinput`, so it works on both X11 and Wayland and with any app. It uses only the Python standard library.
+
+Protocol details: [../docs/protocol.md](../docs/protocol.md).
+
+## Requirements
+
+- Linux with systemd (Pop!_OS is the target)
+- Python 3.10 or newer (`python3 --version`)
+- A logged-in desktop session, since the service runs as a user service tied to it
+- `sudo`, once, for the `/dev/uinput` permission
+
+## Install
+
+```bash
+cd agent
+./install.sh
+```
+
+Run it as your normal user, not with `sudo`. It:
+
+1. Checks the Python version.
+2. Copies the package to `~/.local/share/couch-remote/couch_remote_agent`.
+3. Makes `/dev/uinput` writable for your session. This asks for `sudo` and says why before it does. It writes a udev rule and a modules-load file, and loads the `uinput` module. If that is still not enough, it adds you to the `input` group. In that case you must log out and back in once.
+4. Installs `~/.config/systemd/user/couch-remote-agent.service`, enables it, and starts it (or restarts it if it is already running, so re-running picks up new code).
+5. Prints the pairing token and the addresses to connect to.
+
+The installer is safe to run again.
+
+## Pairing token
+
+The token is created on first run and stored in the config file. To see it again:
+
+```bash
+python3 -m couch_remote_agent --show-token
+```
+
+If you run that outside the installed copy, set `PYTHONPATH` to the folder that contains the package, for example `PYTHONPATH=~/.local/share/couch-remote`.
+
+Enter the token in the app. The app accepts it with or without the dash.
+
+## Connect
+
+Use the PC's Tailscale name or IP address when you can, since Tailscale encrypts the traffic. On home WiFi, use the PC's LAN IP. The port is 47600. The installer prints both addresses.
+
+## Config and shortcuts
+
+The config file is `~/.config/couch-remote/config.json`. It is created with mode `0600`.
+
+```json
+{
+  "port": 47600,
+  "bind": "0.0.0.0",
+  "token": "K7QM2XPDR4TNW9HB",
+  "shortcuts": [
+    {"name": "browser", "label": "Browser", "command": ["firefox"]},
+    {"name": "youtube", "label": "YouTube", "command": ["xdg-open", "https://www.youtube.com"]}
+  ]
+}
+```
+
+- `name` is the key the app uses. Keep it short and unique.
+- `label` is the text the app shows.
+- `command` is an argument list. It runs without a shell, so write each argument separately.
+
+After editing the file, restart the agent:
+
+```bash
+systemctl --user restart couch-remote-agent.service
+```
+
+## Running by hand (dry run)
+
+To test without injecting any input, run it in the foreground:
+
+```bash
+cd agent
+python3 -m couch_remote_agent --dry-run -v
+```
+
+In dry-run mode the agent logs each event instead of sending it to the kernel. You can also test from the source tree with `python3 -m pytest agent/tests`.
+
+Other flags: `--port`, `--bind`, `--config PATH`, `--show-token`. Run `python3 -m couch_remote_agent --help` for the full list.
+
+If the service is already running, stop it first, or the port will be in use: `systemctl --user stop couch-remote-agent.service`.
+
+## Service and logs
+
+```bash
+systemctl --user status couch-remote-agent.service     # is it running?
+systemctl --user restart couch-remote-agent.service    # after changing config or code
+journalctl --user -u couch-remote-agent.service -f     # live logs
+```
+
+The service restarts itself after a failure, with a 3 second delay.
+
+## Uninstall
+
+```bash
+cd agent
+./uninstall.sh
+```
+
+This stops and removes the service and the installed copy. It keeps the config file. The script then prints the two `sudo` commands that remove the udev rule and the modules-load file. It does not run them.
+
+## Troubleshooting
+
+**`Permission denied` on `/dev/uinput`.** Check the device and your groups:
+
+```bash
+ls -l /dev/uinput
+id -nG
+```
+
+If you were added to the `input` group, log out and back in. If `/dev/uinput` does not exist, load the module with `sudo modprobe uinput`. Then re-run `./install.sh`.
+
+**Shortcuts do not open apps.** The service needs the desktop's display variables. Check them with:
+
+```bash
+systemctl --user show-environment | grep -E 'WAYLAND_DISPLAY|DISPLAY'
+```
+
+You should see `WAYLAND_DISPLAY` (on Wayland) or `DISPLAY` (on X11). If neither is listed, the desktop did not import them into the user manager. Run `systemctl --user import-environment DISPLAY WAYLAND_DISPLAY XDG_CURRENT_DESKTOP` from a terminal in your desktop session, then restart the agent. Keys and the mouse still work without these variables. Only the shortcuts need them.
+
+**The app cannot connect.** Work through these checks in order:
+
+1. Is the agent running? `systemctl --user status couch-remote-agent.service`
+2. Is it listening on the port? `ss -ltn | grep 47600`. You should see a line for `0.0.0.0:47600` (or your configured bind address).
+3. Is the firewall blocking it? If `ufw` is active, allow the port: `sudo ufw allow 47600/tcp`. Traffic over Tailscale normally goes through the `tailscale0` interface and is not blocked by this.
+4. Is the phone on the same network, or on Tailscale? Try the PC's Tailscale IP from the phone's browser or a network tool.
+5. `connection refused` means nothing is listening on that address and port. A timeout usually means a firewall or the wrong address.
+
+**The app says the pairing code is wrong.** Run `python3 -m couch_remote_agent --show-token` on the PC and type the token again, including the letters and digits exactly as shown.

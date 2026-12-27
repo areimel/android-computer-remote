@@ -7,7 +7,7 @@ Read `PRD.md` first (scope, requirements, skin briefs). Wire format: `docs/proto
 ## Stack
 
 - App: Kotlin 2.5, Jetpack Compose, Material 3, DataStore, coroutines. minSdk 26, targetSdk 36, compileSdk 37.2. JSON is `org.json` (real library added for JVM unit tests). No other libraries without a reason.
-- Agent: Python 3.10+, standard library only (asyncio, fcntl, struct, hmac). Tests use pytest.
+- Agent: Python 3.10+, standard library only (asyncio, fcntl, struct, hmac). Tests use the stdlib `unittest` (no pytest needed).
 - Versions live in `gradle/libs.versions.toml`.
 
 ## Layout
@@ -48,7 +48,7 @@ Run from the repo root.
 ```bash
 ./gradlew testDebugUnitTest          # Kotlin unit tests
 ./gradlew assembleDebug              # app/build/outputs/apk/debug/app-debug.apk
-python3 -m pytest agent/tests        # agent tests
+python3 -m unittest discover -s agent/tests -t agent   # agent tests
 cd agent && python3 -m couch_remote_agent --dry-run   # agent that logs instead of injecting
 cd agent && python3 -m couch_remote_agent --show-token
 ```
