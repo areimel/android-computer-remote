@@ -1,0 +1,20 @@
+[Unit]
+Description=Couch Remote PC agent (phone remote control via /dev/uinput)
+# Tied to the graphical session rather than multi-user.target: shortcuts launch
+# GUI apps, which need the session's DISPLAY / WAYLAND_DISPLAY and D-Bus
+# environment. Those only exist once the desktop session has started.
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Environment=PYTHONPATH=%h/.local/share/couch-remote
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/env python3 -m couch_remote_agent
+Restart=on-failure
+RestartSec=3
+# Only stop the agent itself, so a restart does not close the browser or media app
+# that a shortcut launched.
+KillMode=process
+
+[Install]
+WantedBy=graphical-session.target
