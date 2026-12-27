@@ -31,6 +31,7 @@ object Keys {
     const val W = "KEY_W"
     const val F4 = "KEY_F4"
     const val F5 = "KEY_F5"
+    const val F10 = "KEY_F10"
     const val F11 = "KEY_F11"
 
     const val PLAY_PAUSE = "KEY_PLAYPAUSE"
