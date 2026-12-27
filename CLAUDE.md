@@ -14,19 +14,20 @@ Read `PRD.md` first (scope, requirements, skin briefs). Wire format: `docs/proto
 
 App, under `app/src/main/java/com/areimel/couchremote/`:
 
-- `protocol/`: `RemoteCommand` (what goes on the wire), `Keys` (evdev key names), `CommandJson` (encode/decode), HMAC pairing.
-- `connection/`: `RemoteLink` interface, `Computer`, `LinkState`; `TcpRemoteLink`, `DemoLink`, `ConnectionController`.
-- `remote/`: `RemoteAction` (what the user did), `RemoteScope` (what a skin can reach), `ActionMap` (actions → commands).
-- `ui/controls/`: shared controls: `DPad`, `RemoteButton`, `Rocker`, `Touchpad`, `KeyboardSheet`.
-- `skin/`: `RemoteSkin`, `SkinStyle`, `SkinRegistry`, and one file per skin (`SlateSkin.kt`, `GrapeSkin.kt`, `ClassicSkin.kt`).
-- `settings/`: saved computers and chosen skin (DataStore), `ConnectScreen`.
-- `ui/`: `RemoteScreen`, app shell. Root: `MainActivity`, `CouchRemoteApp`, `AppContainer`.
-- Tests: `app/src/test/` (JVM).
+- `protocol/`: `RemoteCommand` (what goes on the wire), `Keys` (evdev key names), `CommandJson` (encode/decode), `Pairing` (canonical token, HMAC).
+- `connection/`: `RemoteLink` interface; `TcpRemoteLink` (socket, ping); `DemoLink` (no PC); `ConnectionController` (retry and state); `Outbox` (move coalescing, text splitting before commands go out).
+- `remote/`: `RemoteAction` (what the user did, plus the `RemoteScope` interface a skin can reach), `ActionMap` (actions → commands; the only place that picks keys).
+- `ui/controls/`: shared controls such as `DPad`, `RemoteButton`, `Rocker`, `Touchpad`, `KeyboardSheet`, `KeyboardKeyRow`, `Haptics`. `KeyPress.kt` holds `remoteKeyPress`, the press, release and repeat gesture every key uses. Pure logic, JVM-tested: `DPadGeometry` (which D-pad direction a finger is in), `TouchpadGestures` (tap, drag, scroll and two-finger gestures), `KeyboardTextDiff` (what to send when the keyboard sheet's text changes: Backspaces plus typeable characters). `ControlsPreview.kt` holds throwaway preview styles.
+- `skin/`: `RemoteSkin`, `SkinStyle`, `SkinTheme`, `SkinRegistry`, and one file per skin (`SlateSkin.kt`, `GrapeSkin.kt`, `ClassicSkin.kt`).
+- `settings/`: saved computers and chosen skin (`SettingsStore`, DataStore), `ComputerJson`, `ConnectScreen`, `ComputerEditor`, `ComputerForm` (the add/edit rules), `ComputerCard`, `ConnectTheme`.
+- `ui/`: currently only `controls/`. The remote screen is still to come. Root: `MainActivity`, `CouchRemoteApp`.
+- Tests: `app/src/test/` (JVM), mirroring the main packages.
 
 Agent, under `agent/`:
 
-- `couch_remote_agent/`: `protocol.py`, `auth.py`, `keymap.py`, `backend.py` (the `InputBackend` interface), `uinput_device.py`, `actions.py`, `config.py`, `server.py`, `__main__.py`.
-- `install.sh`, `couch-remote-agent.service`, `tests/`.
+- `couch_remote_agent/`: `protocol.py`, `auth.py` (token format, HMAC), `keymap.py`, `backend.py` (the `InputBackend` interface), `uinput_device.py`, `actions.py` (shortcuts, suspend), `config.py` (load and validate the config; `allow_lan` defaults to `false`), `server.py` (peer check, pairing, dispatch), `__main__.py`.
+- `install.sh`, `uninstall.sh`, `couch-remote-agent.service`, `tests/`.
+- User-facing setup is in `docs/setup-guide.md`.
 
 ## Codebase rules
 

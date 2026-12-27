@@ -20,6 +20,8 @@ A small Python agent on the PC creates a virtual keyboard and mouse. The app con
 
 ## Quick start
 
+For a step-by-step first setup (PC, pairing, phone, troubleshooting), see [docs/setup-guide.md](docs/setup-guide.md). The short version:
+
 ### 1. On the PC
 
 Needs Linux with systemd and Python 3.10 or newer. No pip packages.
@@ -30,16 +32,16 @@ cd agent
 ./install.sh
 ```
 
-The installer asks for `sudo` once (to let your user write to `/dev/uinput`), starts the agent as a user service, and prints a pairing token such as `K7QM-2XPD-R4TN-W9HB`. To see it again: `python3 -m couch_remote_agent --show-token`.
+The installer asks for `sudo` once (to let your user write to `/dev/uinput`), starts the agent as a user service, and prints a 16-character pairing code such as `K7QM-2XPD-R4TN-W9HB`. To see it again, run `PYTHONPATH=~/.local/share/couch-remote python3 -m couch_remote_agent --show-token` on the PC.
 
 ### 2. On the phone
 
 ```bash
 ./gradlew assembleDebug
-adb install app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Open Couch Remote, add a computer (its Tailscale name or IP address, and the token), and connect.
+Open Couch Remote, add a computer (its Tailscale name or IP address, port 47600, and the pairing code), and connect.
 
 ## Development
 
