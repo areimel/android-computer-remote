@@ -122,11 +122,20 @@ class TcpRemoteLink(
                 if (challenge.protocol != CommandJson.PROTOCOL_VERSION) {
                     return fail(LinkError.PROTOCOL, "agent speaks protocol ${challenge.protocol}")
                 }
+                if (!Pairing.isValidNonce(challenge.nonce)) {
+                    return fail(LinkError.PROTOCOL, "malformed challenge")
+                }
                 val mac = Pairing.mac(computer.token, challenge.nonce)
-                write(output, CommandJson.encodeAuth(mac, clientName))
+                val clientNonce = Pairing.newNonce()
+                write(output, CommandJson.encodeAuth(mac, clientNonce, clientName))
 
                 val reply = read(reader)
                 if (reply !is AgentMessage.Ready) return reject("expected ready", reply)
+                // The agent must prove it holds the token too, or anything answering on this
+                // address could collect what the user types.
+                if (!Pairing.verifyAgentProof(computer.token, challenge.nonce, clientNonce, reply.proof)) {
+                    return fail(LinkError.BAD_TOKEN, "the PC did not prove it knows the pairing code")
+                }
                 socket.soTimeout = timeouts.silenceMs
                 synchronized(lock) {
                     if (current !== this) return
@@ -213,6 +222,6 @@ class TcpRemoteLink(
 
     private companion object {
         const val QUEUE_CAPACITY = 256
-        const val MAX_INCOMING_LINE = 65_536
+        const val MAX_INCOMING_LINE = 8_192
     }
 }

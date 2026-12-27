@@ -6,8 +6,8 @@ import org.junit.Test
 class PairingTest {
     private val nonce = "00112233445566778899aabbccddeeff"
 
-    // python3: hmac.new(b'K7QM2XPD', nonce, hashlib.sha256).hexdigest()
-    private val expected = "738cac53c7775bf8819fdef721953c5f05b2528df5d5bb8fb6e38901741849cf"
+    // python3: hmac.new(b'K7QM2XPD', b'client:' + nonce, hashlib.sha256).hexdigest()
+    private val expected = "d24f18641a19b572d759ef09385670b17b1dadc8e3d047ae0da6844564641362"
 
     @Test
     fun canonicalisesWhatTheUserTypes() {

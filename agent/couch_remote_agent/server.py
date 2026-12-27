@@ -138,7 +138,8 @@ class AgentServer:
             previous.transport.abort()
         log.info("paired with %s (%r)", peer, message.client[:64])
         listed = [(s.name, s.label) for s in self.config.shortcuts]
-        await _send(writer, protocol.encode_ready(socket.gethostname(), listed))
+        proof = auth.agent_proof(self.config.token, nonce, message.nonce)
+        await _send(writer, protocol.encode_ready(socket.gethostname(), listed, proof))
         return True
 
     async def _serve(self, reader, writer) -> None:

@@ -24,17 +24,20 @@ The agent creates a token on first run: 16 characters from `ABCDEFGHJKLMNPQRSTUV
    ```
 2. The client replies within 10 seconds:
    ```json
-   {"type":"auth","mac":"<hex>","client":"Pixel 8"}
+   {"type":"auth","mac":"<hex>","nonce":"<32 hex chars>","client":"Pixel 8"}
    ```
-   `mac` = lowercase hex of HMAC-SHA256 with key = canonical token (UTF-8 bytes) and message = the `nonce` string (UTF-8 bytes). `client` is a display name, optional.
+   - `mac` = lowercase hex of HMAC-SHA256 with key = canonical token (UTF-8 bytes) and message = `client:<agent nonce>` (UTF-8 bytes). The client refuses to sign a challenge whose nonce is not 16 to 128 lowercase hex characters.
+   - `nonce` = the client's own fresh random value (16 to 128 letters and digits; the app sends 32 hex characters). Required.
+   - `client` is a display name, optional.
 3. The agent compares in constant time and answers with one of:
    ```json
-   {"type":"ready","host":"pop-os","shortcuts":[{"name":"browser","label":"Browser"}]}
+   {"type":"ready","host":"pop-os","proof":"<hex>","shortcuts":[{"name":"browser","label":"Browser"}]}
    ```
    ```json
    {"type":"error","code":"bad_token","message":"Pairing token did not match."}
    ```
-   After `bad_token` the agent waits 1 second, then closes. Any message other than `auth` before pairing gets `error` code `not_paired` and the connection is closed.
+   After `bad_token` the agent waits 1 second, then closes. Any message other than a valid `auth` before pairing gets `error` code `not_paired` and the connection is closed.
+4. The client checks `proof` in constant time before sending anything else: `proof` = lowercase hex of HMAC-SHA256 with key = canonical token and message = `agent:<agent nonce>:<client nonce>`. If it does not match, the peer is not the paired agent; the client disconnects and reports a pairing failure. This stops an impostor that accepts any client from collecting what the user types.
 
 The token never crosses the network. The rest of the session is neither encrypted nor signed: on Tailscale the tunnel does both, but on plain WiFi someone on the same network could read the keystrokes or take over a paired session. For that reason the agent only accepts Tailscale and local peers unless `allow_lan` is set (see Agent config).
 

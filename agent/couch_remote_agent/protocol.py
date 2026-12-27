@@ -31,6 +31,7 @@ class ProtocolError(Exception):
 @dataclass(frozen=True)
 class Auth:
     mac: str
+    nonce: str  # the client's own nonce, answered by `proof` in `ready`
     client: str = ""
 
 
@@ -90,6 +91,13 @@ def _bad(message: str) -> ProtocolError:
     return ProtocolError("bad_message", message)
 
 
+def _client_nonce(obj: dict) -> str:
+    value = _string(obj, "nonce")
+    if not 16 <= len(value) <= 128 or not value.isascii() or not value.isalnum():
+        raise _bad("'nonce' must be 16 to 128 letters and digits")
+    return value
+
+
 def _string(obj: dict, field: str) -> str:
     value = obj.get(field)
     if not isinstance(value, str):
@@ -132,7 +140,9 @@ def _text(obj: dict) -> Text:
 
 
 _PARSERS = {
-    "auth": lambda o: Auth(_string(o, "mac"), _string(o, "client") if "client" in o else ""),
+    "auth": lambda o: Auth(
+        _string(o, "mac"), _client_nonce(o), _string(o, "client") if "client" in o else ""
+    ),
     "key": lambda o: Key(_key_name(o.get("name")), _choice(o, "action", PRESS_ACTIONS, "tap")),
     "combo": _combo,
     "text": _text,
@@ -175,10 +185,10 @@ def encode_challenge(nonce: str) -> bytes:
     )
 
 
-def encode_ready(host: str, shortcuts: Iterable[tuple[str, str]]) -> bytes:
+def encode_ready(host: str, shortcuts: Iterable[tuple[str, str]], proof: str) -> bytes:
     """`shortcuts` is (name, label) pairs; commands are deliberately not part of this."""
     listed = [{"name": name, "label": label} for name, label in shortcuts]
-    return _encode({"type": "ready", "host": host, "shortcuts": listed})
+    return _encode({"type": "ready", "host": host, "proof": proof, "shortcuts": listed})
 
 
 def encode_error(code: str, message: str) -> bytes:

@@ -37,7 +37,15 @@ def new_nonce() -> str:
 
 def expected_mac(token: str, nonce: str) -> str:
     key = canonical_token(token).encode("utf-8")
-    return hmac.new(key, nonce.encode("utf-8"), hashlib.sha256).hexdigest()
+    # "client:" keeps this apart from agent_proof, so neither side can be used to sign for the other.
+    return hmac.new(key, f"client:{nonce}".encode("utf-8"), hashlib.sha256).hexdigest()
+
+
+def agent_proof(token: str, agent_nonce: str, client_nonce: str) -> str:
+    """What the agent sends in `ready` so the client knows the agent holds the token too."""
+    key = canonical_token(token).encode("utf-8")
+    message = f"agent:{agent_nonce}:{client_nonce}".encode("utf-8")
+    return hmac.new(key, message, hashlib.sha256).hexdigest()
 
 
 def verify(token: str, nonce: str, mac: str) -> bool:

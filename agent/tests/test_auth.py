@@ -17,7 +17,7 @@ class AuthTest(unittest.TestCase):
         self.assertEqual(auth.format_token("k7qm2xpdr4tnw9hb"), "K7QM-2XPD-R4TN-W9HB")
 
     def test_known_mac(self):
-        expected = hmac.new(b"K7QM2XPDR4TNW9HB", b"0123", hashlib.sha256).hexdigest()
+        expected = hmac.new(b"K7QM2XPDR4TNW9HB", b"client:0123", hashlib.sha256).hexdigest()
         self.assertEqual(auth.expected_mac("k7qm-2xpd-r4tn-w9hb", "0123"), expected)
 
     def test_verify(self):

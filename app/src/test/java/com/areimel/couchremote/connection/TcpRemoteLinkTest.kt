@@ -35,7 +35,10 @@ class TcpRemoteLinkTest {
     private fun Socket.say(line: String) = getOutputStream().write((line + "\n").toByteArray())
 
     /** Accepts one client, pairs it as docs/protocol.md describes, then runs [then]. */
-    private fun fakeAgent(then: (Socket, BufferedReader) -> Unit = { _, input -> input.readLine() }) =
+    private fun fakeAgent(
+        proofToken: String = TOKEN,
+        then: (Socket, BufferedReader) -> Unit = { _, input -> input.readLine() },
+    ) =
         thread(isDaemon = true) {
             runCatching {
                 server.accept().use { client ->
@@ -43,7 +46,8 @@ class TcpRemoteLinkTest {
                     client.say("""{"type":"challenge","nonce":"$NONCE","protocol":1,"agent":"0.1.0"}""")
                     val auth = JSONObject(input.readLine())
                     if (auth.getString("mac") == Pairing.mac(TOKEN, NONCE)) {
-                        client.say("""{"type":"ready","host":"pop-os","shortcuts":[{"name":"browser","label":"Browser"}]}""")
+                        val proof = Pairing.agentProof(proofToken, NONCE, auth.getString("nonce"))
+                        client.say("""{"type":"ready","host":"pop-os","proof":"$proof","shortcuts":[{"name":"browser","label":"Browser"}]}""")
                         then(client, input)
                     } else {
                         client.say("""{"type":"error","code":"bad_token","message":"Pairing token did not match."}""")
@@ -54,6 +58,14 @@ class TcpRemoteLinkTest {
 
     private suspend fun failure() =
         withTimeout(5_000) { link.state.first { it is LinkState.Failed } } as LinkState.Failed
+
+    @Test
+    fun agentThatCannotProveTheTokenIsRefused() = runBlocking {
+        // Accepts any client, as an impostor on the network would.
+        fakeAgent(proofToken = "SOMEOTHERTOKEN234")
+        link.connect(computer())
+        assertEquals(LinkError.BAD_TOKEN, failure().error)
+    }
 
     @Test
     fun pairsAndSendsACommand() = runBlocking {

@@ -11,7 +11,7 @@ def parse(**message):
 class ParseTest(unittest.TestCase):
     def test_every_command_type(self):
         cases = [
-            (dict(type="auth", mac="ab"), p.Auth("ab", "")),
+            (dict(type="auth", mac="ab", nonce="cccccccccccccccccccccccccccccccc"), p.Auth("ab", "cccccccccccccccccccccccccccccccc", "")),
             (dict(type="key", name="KEY_UP"), p.Key("KEY_UP", "tap")),
             (dict(type="combo", names=["KEY_LEFTALT", "KEY_TAB"]), p.Combo(("KEY_LEFTALT", "KEY_TAB"))),
             (dict(type="text", value="hi"), p.Text("hi")),
@@ -52,7 +52,7 @@ class ParseTest(unittest.TestCase):
             {"type": "move", "dx": True, "dy": 0}, {"type": "move", "dx": 1.5, "dy": 0},
             {"type": "move", "dx": "1", "dy": 0}, {"type": "move", "dx": 1},
             {"type": "button", "name": "side"}, {"type": "power", "action": "reboot"},
-            {"type": "power"}, {"type": "shortcut"}, {"type": "auth"},
+            {"type": "power"}, {"type": "shortcut"}, {"type": "auth"}, {"type": "auth", "mac": "ab"}, {"type": "auth", "mac": "ab", "nonce": "short"},
         )]
         for line in bad:
             with self.subTest(line=line[:60]):
@@ -70,8 +70,8 @@ class EncodeTest(unittest.TestCase):
     def test_messages_are_single_lines(self):
         cases = [
             (p.encode_challenge("ff"), {"type": "challenge", "nonce": "ff", "protocol": 1, "agent": "0.1.0"}),
-            (p.encode_ready("pop-os", [("a", "A\nB")]),
-             {"type": "ready", "host": "pop-os", "shortcuts": [{"name": "a", "label": "A\nB"}]}),
+            (p.encode_ready("pop-os", [("a", "A\nB")], "ab"),
+             {"type": "ready", "host": "pop-os", "proof": "ab", "shortcuts": [{"name": "a", "label": "A\nB"}]}),
             (p.encode_error("bad_token", "no"), {"type": "error", "code": "bad_token", "message": "no"}),
             (p.encode_pong(), {"type": "pong"}),
         ]

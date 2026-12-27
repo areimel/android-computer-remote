@@ -69,9 +69,15 @@ class ServerTest(unittest.IsolatedAsyncioTestCase):
 
     async def pair(self):
         client = await self.connect()
-        await client.send(type="auth", mac=auth.expected_mac(TOKEN, client.nonce), client="test")
+        client_nonce = "c" * 32
+        await client.send(
+            type="auth", mac=auth.expected_mac(TOKEN, client.nonce), nonce=client_nonce, client="test"
+        )
         client.ready = await client.recv()
         self.assertEqual(client.ready["type"], "ready")
+        self.assertEqual(
+            client.ready["proof"], auth.agent_proof(TOKEN, client.nonce, client_nonce)
+        )
         return client
 
     async def events_for(self, client, **message):
@@ -87,7 +93,7 @@ class ServerTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_bad_token(self):
         client = await self.connect()
-        await client.send(type="auth", mac=auth.expected_mac("AAAAAAAA", client.nonce))
+        await client.send(type="auth", mac=auth.expected_mac("AAAAAAAA", client.nonce), nonce="cccccccccccccccccccccccccccccccc")
         self.assertEqual((await client.recv())["code"], "bad_token")
         self.assertTrue(await client.closed())
 

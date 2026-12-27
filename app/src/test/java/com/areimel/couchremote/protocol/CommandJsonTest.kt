@@ -48,7 +48,7 @@ class CommandJsonTest {
 
     @Test
     fun encodesAuthAndPing() {
-        assertFields(CommandJson.encodeAuth("ab12", "Pixel 8"), "type" to "auth", "mac" to "ab12", "client" to "Pixel 8")
+        assertFields(CommandJson.encodeAuth("ab12", "cd34", "Pixel 8"), "type" to "auth", "mac" to "ab12", "nonce" to "cd34", "client" to "Pixel 8")
         assertFields(CommandJson.PING, "type" to "ping")
     }
 
@@ -59,8 +59,8 @@ class CommandJsonTest {
             CommandJson.decode("""{"type":"challenge","nonce":"0011","protocol":1,"agent":"0.1.0"}"""),
         )
         assertEquals(
-            AgentMessage.Ready("pop-os", listOf(ShortcutInfo("browser", "Browser"))),
-            CommandJson.decode("""{"type":"ready","host":"pop-os","shortcuts":[{"name":"browser","label":"Browser"}]}"""),
+            AgentMessage.Ready("pop-os", "beef", listOf(ShortcutInfo("browser", "Browser"))),
+            CommandJson.decode("""{"type":"ready","host":"pop-os","proof":"beef","shortcuts":[{"name":"browser","label":"Browser"}]}"""),
         )
         assertEquals(
             AgentMessage.Error("bad_token", "No."),

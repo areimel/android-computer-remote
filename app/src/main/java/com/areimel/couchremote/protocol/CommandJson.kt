@@ -8,7 +8,7 @@ import org.json.JSONObject
 /** One message from the agent, as defined in docs/protocol.md. */
 sealed interface AgentMessage {
     data class Challenge(val nonce: String, val protocol: Int) : AgentMessage
-    data class Ready(val host: String, val shortcuts: List<ShortcutInfo>) : AgentMessage
+    data class Ready(val host: String, val proof: String, val shortcuts: List<ShortcutInfo>) : AgentMessage
     data class Error(val code: String, val message: String) : AgentMessage
     data object Pong : AgentMessage
 
@@ -36,19 +36,26 @@ object CommandJson {
         is RemoteCommand.Power -> message("power").put("action", command.action.wire)
     }.toString()
 
-    fun encodeAuth(mac: String, client: String): String =
-        message("auth").put("mac", mac).put("client", client).toString()
+    fun encodeAuth(mac: String, nonce: String, client: String): String =
+        message("auth").put("mac", mac).put("nonce", nonce).put("client", client).toString()
 
     fun decode(line: String): AgentMessage = try {
         val json = JSONObject(line)
         when (json.getString("type")) {
             "challenge" -> AgentMessage.Challenge(json.getString("nonce"), json.getInt("protocol"))
-            "ready" -> AgentMessage.Ready(json.getString("host"), shortcuts(json.optJSONArray("shortcuts")))
+            "ready" -> AgentMessage.Ready(
+                json.getString("host"),
+                json.getString("proof"),
+                shortcuts(json.optJSONArray("shortcuts")),
+            )
             "error" -> AgentMessage.Error(json.getString("code"), json.optString("message"))
             "pong" -> AgentMessage.Pong
             else -> AgentMessage.Unknown
         }
     } catch (_: JSONException) {
+        AgentMessage.Unknown
+    } catch (_: StackOverflowError) {
+        // A line of deeply nested brackets from a hostile peer must not crash the app.
         AgentMessage.Unknown
     }
 
