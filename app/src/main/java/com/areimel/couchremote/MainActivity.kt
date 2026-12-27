@@ -8,6 +8,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import com.areimel.couchremote.connection.LinkState
 import com.areimel.couchremote.ui.AppViewModel
 import com.areimel.couchremote.ui.CouchRemoteRoot
 import com.areimel.couchremote.ui.volumeAction
@@ -31,7 +32,9 @@ class MainActivity : ComponentActivity() {
     /** While the remote is showing, the phone's volume buttons change the PC's volume. */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val action = volumeAction(event.keyCode)
-        if (action == null || !viewModel.showRemote.value) return super.dispatchKeyEvent(event)
+        // With no PC to send to, the buttons keep their normal job.
+        val remoteActive = viewModel.showRemote.value && viewModel.linkState.value is LinkState.Connected
+        if (action == null || !remoteActive) return super.dispatchKeyEvent(event)
         // Android repeats ACTION_DOWN while the button is held; ACTION_UP is only swallowed.
         if (event.action == KeyEvent.ACTION_DOWN) viewModel.send(action)
         return true

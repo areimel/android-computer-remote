@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -93,6 +94,8 @@ fun Touchpad(
                     drawCircle(glow, radius, centre)
                 }
             }
+            // Edge swipes on the pad must move the pointer, not trigger the system Back gesture.
+            .systemGestureExclusion()
             .pointerInput(detector) {
                 awaitEachGesture {
                     try {

@@ -140,9 +140,10 @@ class TouchpadGesturesTest {
         tap(0)
         out.clear()
         drag(steps = 20, stepDp = 3f, start = 160)
-        assertEquals(holdDown, out.first())
+        // The pointer moves off the tap's spot before the press, so it is not a double click.
+        assertTrue(out.first() is RemoteAction.PointerMove)
+        assertEquals(holdDown, out[1])
         assertEquals(holdUp, out.last())
-        assertTrue(moves.isNotEmpty())
         assertEquals(moves.size + 2, out.size)
     }
 

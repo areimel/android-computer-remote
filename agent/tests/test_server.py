@@ -178,6 +178,8 @@ class ServerTest(unittest.IsolatedAsyncioTestCase):
         await first.send(type="key", name="KEY_A", action="down")
         await first.sync()
         second = await self.pair()
+        # The first client is told why before its connection closes.
+        self.assertEqual((await first.recv())["code"], "replaced")
         self.assertTrue(await first.closed())
         self.assertIn(("release_all",), self.backend.events)
         # The old connection finishing must not release the new client's keys.
@@ -213,9 +215,14 @@ class ServerTest(unittest.IsolatedAsyncioTestCase):
         await asyncio.wait_for(self.server.stop(), 5)
         self.assertTrue(await client.closed())
 
-
-if __name__ == "__main__":
-    unittest.main()
+    async def test_silent_client_is_dropped_and_its_keys_released(self):
+        self.server.idle_timeout = 0.2
+        client = await self.pair()
+        await client.send(type="button", name="left", action="down")
+        await client.sync()
+        self.backend.events.clear()
+        self.assertTrue(await client.closed())
+        self.assertIn(("release_all",), self.backend.events)
 
 
 class PeerAllowedTest(unittest.TestCase):
@@ -231,3 +238,7 @@ class PeerAllowedTest(unittest.TestCase):
         from couch_remote_agent.server import peer_allowed
 
         self.assertTrue(peer_allowed("192.168.1.20", True))
+
+
+if __name__ == "__main__":
+    unittest.main()

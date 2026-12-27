@@ -143,6 +143,10 @@ class TouchpadGestureDetector(
             pointer.add(dx * scale, dy * scale)
             if (phase == Phase.PRESS && leftSlop) {
                 if (dragArmed) {
+                    // Move first, then press: the press lands away from the tap's click, so
+                    // the desktop does not read click + press as a double-click drag.
+                    phase = Phase.MOVE
+                    flush(timeMs, force = true)
                     phase = Phase.DRAG
                     emit(RemoteAction.PointerHold(MouseButton.LEFT, down = true))
                 } else {

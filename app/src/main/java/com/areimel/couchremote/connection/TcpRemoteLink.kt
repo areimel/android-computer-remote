@@ -16,7 +16,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -94,7 +93,9 @@ class TcpRemoteLink(
     /** One socket, from connecting until it is closed. */
     private inner class Session(val computer: Computer) {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        val outbox = Channel<RemoteCommand>(QUEUE_CAPACITY, BufferOverflow.DROP_OLDEST)
+        // Unbounded on purpose: dropping a queued key-up or Backspace would leave a key held or
+        // the PC's text out of step. A stalled link is closed by the silence timeout instead.
+        val outbox = Channel<RemoteCommand>(Channel.UNLIMITED)
         private val socket = Socket()
 
         @Volatile
@@ -186,7 +187,12 @@ class TcpRemoteLink(
         private fun readLoop(reader: BufferedReader) {
             try {
                 // Replies after pairing (pong, non-fatal errors) only prove the link is alive.
-                while (scope.isActive) read(reader)
+                while (scope.isActive) {
+                    val message = read(reader)
+                    if (message is AgentMessage.Error && message.code == "replaced") {
+                        return fail(LinkError.REPLACED, message.message)
+                    }
+                }
             } catch (e: SocketTimeoutException) {
                 fail(LinkError.LOST, "no reply from the PC")
             } catch (e: IOException) {
@@ -198,7 +204,7 @@ class TcpRemoteLink(
             try {
                 for (first in outbox) {
                     val batch = mutableListOf(first)
-                    while (batch.size < QUEUE_CAPACITY) {
+                    while (batch.size < WRITE_BATCH) {
                         batch.add(outbox.tryReceive().getOrNull() ?: break)
                     }
                     coalesceMoves(batch).forEach { write(output, CommandJson.encode(it)) }
@@ -221,7 +227,7 @@ class TcpRemoteLink(
     }
 
     private companion object {
-        const val QUEUE_CAPACITY = 256
+        const val WRITE_BATCH = 256
         const val MAX_INCOMING_LINE = 8_192
     }
 }

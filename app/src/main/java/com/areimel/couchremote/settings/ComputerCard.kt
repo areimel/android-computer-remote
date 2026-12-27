@@ -117,4 +117,5 @@ private fun linkErrorMessage(error: LinkError, host: String): String = when (err
     LinkError.PROTOCOL ->
         "The PC answered in a way this app doesn't understand. Update the agent or the app."
     LinkError.LOST -> "Connection lost. Retrying…"
+    LinkError.REPLACED -> "Another device took over this PC. Tap to take it back."
 }

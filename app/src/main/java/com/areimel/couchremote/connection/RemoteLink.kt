@@ -31,7 +31,15 @@ sealed interface LinkState {
     data class Failed(val computer: Computer, val error: LinkError, val detail: String = "") : LinkState
 }
 
-enum class LinkError { UNREACHABLE, BAD_TOKEN, PROTOCOL, LOST }
+enum class LinkError {
+    UNREACHABLE,
+    BAD_TOKEN,
+    PROTOCOL,
+    LOST,
+
+    /** Another device paired with the PC and took over. Not retried automatically. */
+    REPLACED,
+}
 
 /**
  * A transport to one PC. Implementations: TcpRemoteLink (the agent) and DemoLink (no PC).

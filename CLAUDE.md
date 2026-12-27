@@ -32,12 +32,12 @@ Agent, under `agent/`:
 
 ## Codebase rules
 
-1. **One command path:** skin/control → `RemoteAction` → `ActionMap` → `RemoteCommand` → `RemoteLink`. Skins and controls never build a `RemoteCommand`, name a key, or touch a socket.
+1. **One command path:** skin/control → `RemoteAction` → `ActionMap` → `RemoteCommand` → `RemoteLink`. Skins and controls never build a `RemoteCommand`, name a key, or touch a socket. One exception: the keyboard sheet (`ui/controls/Keyboard*.kt`) names keys from `Keys` for `RemoteAction.KeyStroke`, because typing a specific key is its job.
 2. **`ActionMap` is the only place** that decides which keys an action sends.
 3. **Numeric key codes live only in `agent/couch_remote_agent/keymap.py`.** The app sends names from `Keys.kt`.
 4. **Protocol changes start in `docs/protocol.md`,** then both sides.
 5. **Looks live only in a skin's `SkinStyle`.** Controls read `LocalSkinStyle` (or a `KeyStyle` passed in) and never hard-code a colour, shape or font. A skin file may define extra `KeyStyle`s of its own.
-6. **A skin is one file** plus one line in `SkinRegistry`. If a skin needs something a control can't do, extend the control for everyone; don't copy it into the skin.
+6. **A skin is one file** plus one line in `SkinRegistry` (a second `<Name>SkinSections.kt` is fine when one file would pass the size limit). What every skin needs identically lives once in `skin/` (`SkinActions.kt`, `SkinPreview.kt`). If a skin needs something a control can't do, extend the control for everyone; don't copy it into the skin.
 7. **The agent has no pip dependencies.** It must install on a machine we can't debug.
 8. **Security:** pairing is mandatory; the app can only name shortcuts, never send commands; the agent validates and clamps every field.
 9. **DRY, sensibly:** look for an existing control or helper before writing one; extract on the third real repeat, not before; don't merge things that only look alike. Keep files under roughly 300 to 400 lines and split by responsibility.

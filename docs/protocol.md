@@ -57,6 +57,10 @@ Commands get no reply unless stated. A command the agent cannot parse gets a non
 | `power` | `action` (`suspend`) | Suspend the PC. |
 | `ping` | none | Agent replies `{"type":"pong"}`. The app pings every 5 seconds and treats 15 seconds of silence as a lost link. |
 
+If a paired client sends nothing for 20 seconds the agent treats it as gone and closes the connection.
+
+When another client pairs, the agent sends the old one `{"type":"error","code":"replaced","message":"..."}` and closes its connection. A replaced client must not reconnect on its own; it waits for the user.
+
 When a client disconnects for any reason, the agent releases every key and button that client left held.
 
 ## Key names

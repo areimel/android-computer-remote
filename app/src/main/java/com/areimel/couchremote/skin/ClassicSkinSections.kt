@@ -292,14 +292,6 @@ private fun RockerColumn(m: ClassicMetrics, under: ClassicKeySpec, rocker: @Comp
     }
 }
 
-private val DpadDirection.press: Press
-    get() = when (this) {
-        DpadDirection.Up -> Press.DpadUp
-        DpadDirection.Down -> Press.DpadDown
-        DpadDirection.Left -> Press.DpadLeft
-        DpadDirection.Right -> Press.DpadRight
-    }
-
 private fun transportKeys(scope: RemoteScope) = listOf(
     scope.key("Previous", Press.PreviousTrack, Icons.Rounded.SkipPrevious),
     scope.key("Rewind", Press.Rewind, Icons.Rounded.FastRewind),

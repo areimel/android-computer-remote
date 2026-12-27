@@ -120,11 +120,7 @@ fun RemoteScreen(
                     onDismiss = { keyboardOpen = false },
                     // The sheet is its own window, so the activity never sees its volume keys.
                     modifier = Modifier.onPreviewKeyEvent {
-                        val action = when (it.key) {
-                            Key.VolumeUp -> RemoteAction.Press.VolumeUp
-                            Key.VolumeDown -> RemoteAction.Press.VolumeDown
-                            else -> null
-                        }
+                        val action = volumeAction(it.nativeKeyEvent.keyCode)
                         if (action != null && it.type == KeyEventType.KeyDown) dispatch(action)
                         action != null
                     },

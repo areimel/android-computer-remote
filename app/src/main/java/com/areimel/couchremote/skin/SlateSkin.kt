@@ -199,14 +199,6 @@ private fun SlateRemote(scope: RemoteScope, modifier: Modifier) {
     }
 }
 
-private val DpadDirection.press: RemoteAction.Press
-    get() = when (this) {
-        DpadDirection.Up -> RemoteAction.Press.DpadUp
-        DpadDirection.Down -> RemoteAction.Press.DpadDown
-        DpadDirection.Left -> RemoteAction.Press.DpadLeft
-        DpadDirection.Right -> RemoteAction.Press.DpadRight
-    }
-
 /** Rim is the D-pad; the disc in the middle is a small touchpad. */
 @Composable
 private fun Clickpad(scope: RemoteScope, diameter: Dp) {

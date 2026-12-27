@@ -138,7 +138,7 @@ if [ -n "$ts_ip" ]; then
 else
   info "  Tailscale:        not installed or not connected (name: $host_name)"
 fi
-[ -n "$lan_ip" ] && info "  Home WiFi (LAN):  $lan_ip"
+[ -n "$lan_ip" ] && info "  Home WiFi (LAN):  $lan_ip  (refused unless \"allow_lan\": true is set in $CONFIG_FILE; traffic is then unencrypted)"
 info "  Port:             $PORT"
 info ""
 info "Useful commands:"
@@ -150,7 +150,7 @@ info "  uninstall: $SCRIPT_DIR/uninstall.sh"
 
 step "6/6 Firewall"
 if [ -r /etc/ufw/ufw.conf ] && grep -qs '^ENABLED=yes' /etc/ufw/ufw.conf; then
-  info "ufw is active. If the phone cannot reach the PC on the home network, allow the port (this script does not do it):"
+  info "ufw is active. If the phone cannot reach the PC, allow the port (this script does not do it):"
   info "  sudo ufw allow ${PORT}/tcp"
 else
   info "ufw is not active, nothing to change."

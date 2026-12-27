@@ -36,6 +36,12 @@ def peer_allowed(host: str, allow_lan: bool) -> bool:
 
 
 AUTH_TIMEOUT_S = 10.0
+# The app pings every 5 s. A paired client silent for this long is gone, and whatever it
+# left held (a mouse button mid-drag, say) is released.
+IDLE_TIMEOUT_S = 20.0
+# Connections that have not paired yet. Beyond this, new ones are closed at once.
+MAX_UNPAIRED = 16
+REPLACED_CLOSE_DELAY_S = 1.0
 BAD_TOKEN_DELAY_S = 1.0
 # Pause between typed characters so a long text cannot overrun the desktop's input buffer.
 TEXT_STROKE_DELAY_S = 0.002
@@ -48,6 +54,7 @@ class AgentServer:
         self.dry_run = dry_run
         self.auth_timeout = AUTH_TIMEOUT_S
         self.bad_token_delay = BAD_TOKEN_DELAY_S
+        self.idle_timeout = IDLE_TIMEOUT_S
         self._shortcuts = {s.name: s for s in config.shortcuts}
         self._active: asyncio.StreamWriter | None = None  # the one paired client
         self._connections: dict[asyncio.StreamWriter, asyncio.Task] = {}
@@ -82,6 +89,9 @@ class AgentServer:
         peer = f"{peer[0]}:{peer[1]}" if peer else "unknown"
         log.info("connection from %s", peer)
         try:
+            if len(self._connections) - (self._active is not None) > MAX_UNPAIRED:
+                log.warning("refused %s: too many unpaired connections", peer)
+                return
             if not allowed:
                 log.warning(
                     "refused %s: not a Tailscale or local address (set \"allow_lan\": true in "
@@ -93,7 +103,7 @@ class AgentServer:
                 await self._serve(reader, writer)
         except asyncio.LimitOverrunError:
             log.warning("%s sent an over-long line; closing", peer)
-        except (asyncio.IncompleteReadError, ConnectionError, TimeoutError):
+        except (asyncio.IncompleteReadError, ConnectionError, TimeoutError, asyncio.TimeoutError):
             pass  # the client went away
         except Exception as exc:  # e.g. the uinput device failing mid-write
             log.error("connection %s failed: %s: %s", peer, type(exc).__name__, exc)
@@ -135,7 +145,15 @@ class AgentServer:
         if previous is not None:
             log.info("replacing the previous client")
             self._release_all()
-            previous.transport.abort()
+            # Say why, so that client does not reconnect and bump this one in turn.
+            try:
+                previous.write(protocol.encode_error("replaced", "Another device took over."))
+                previous.close()
+            except Exception:
+                pass
+            asyncio.get_running_loop().call_later(
+                REPLACED_CLOSE_DELAY_S, previous.transport.abort
+            )
         log.info("paired with %s (%r)", peer, message.client[:64])
         listed = [(s.name, s.label) for s in self.config.shortcuts]
         proof = auth.agent_proof(self.config.token, nonce, message.nonce)
@@ -144,7 +162,7 @@ class AgentServer:
 
     async def _serve(self, reader, writer) -> None:
         while True:
-            line = await reader.readuntil(b"\n")
+            line = await asyncio.wait_for(reader.readuntil(b"\n"), self.idle_timeout)
             if self._active is not writer:
                 return  # replaced: ignore anything still buffered
             try:

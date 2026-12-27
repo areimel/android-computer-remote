@@ -279,14 +279,6 @@ private fun DpadArea(scope: RemoteScope, side: Dp, touchpadOn: Boolean) {
     }
 }
 
-private val DpadDirection.press: Press
-    get() = when (this) {
-        DpadDirection.Up -> Press.DpadUp
-        DpadDirection.Down -> Press.DpadDown
-        DpadDirection.Left -> Press.DpadLeft
-        DpadDirection.Right -> Press.DpadRight
-    }
-
 @Composable
 private fun UtilityRow(scope: RemoteScope, key: Dp, touchpadOn: Boolean, onToggleTouchpad: () -> Unit) {
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) {

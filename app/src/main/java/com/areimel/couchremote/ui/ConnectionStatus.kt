@@ -19,6 +19,7 @@ internal fun connectionStatus(state: LinkState, isDemo: Boolean): ConnectionStat
         when (state.error) {
             LinkError.LOST -> "Connection lost · Retry"
             LinkError.UNREACHABLE -> "Unreachable · Retry"
+            LinkError.REPLACED -> "In use on another device · Retry"
             LinkError.BAD_TOKEN, LinkError.PROTOCOL -> "Couldn't connect"
         },
         ConnectionStatus.Tone.BAD,
