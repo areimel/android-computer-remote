@@ -39,8 +39,10 @@ AUTH_TIMEOUT_S = 10.0
 # The app pings every 5 s. A paired client silent for this long is gone, and whatever it
 # left held (a mouse button mid-drag, say) is released.
 IDLE_TIMEOUT_S = 20.0
-# Connections that have not paired yet. Beyond this, new ones are closed at once.
-MAX_UNPAIRED = 16
+# Connections that have not paired yet. One address cannot hold more than its share, so a
+# single misbehaving peer cannot lock the real phone out; the total is capped as well.
+MAX_UNPAIRED_PER_HOST = 4
+MAX_UNPAIRED = 64
 REPLACED_CLOSE_DELAY_S = 1.0
 BAD_TOKEN_DELAY_S = 1.0
 # Pause between typed characters so a long text cannot overrun the desktop's input buffer.
@@ -58,6 +60,7 @@ class AgentServer:
         self._shortcuts = {s.name: s for s in config.shortcuts}
         self._active: asyncio.StreamWriter | None = None  # the one paired client
         self._connections: dict[asyncio.StreamWriter, asyncio.Task] = {}
+        self._hosts: dict[asyncio.StreamWriter, str] = {}  # peer address of each connection
         self._server: asyncio.AbstractServer | None = None
 
     async def start(self, host: str | None = None, port: int | None = None) -> int:
@@ -86,10 +89,14 @@ class AgentServer:
         self._connections[writer] = asyncio.current_task()
         peer = writer.get_extra_info("peername")
         allowed = bool(peer) and peer_allowed(peer[0], self.config.allow_lan)
+        host = peer[0] if peer else ""
+        self._hosts[writer] = host
         peer = f"{peer[0]}:{peer[1]}" if peer else "unknown"
         log.info("connection from %s", peer)
         try:
-            if len(self._connections) - (self._active is not None) > MAX_UNPAIRED:
+            unpaired = [w for w in self._connections if w is not self._active]
+            from_host = sum(1 for w in unpaired if self._hosts.get(w) == host)
+            if from_host > MAX_UNPAIRED_PER_HOST or len(unpaired) > MAX_UNPAIRED:
                 log.warning("refused %s: too many unpaired connections", peer)
                 return
             if not allowed:
@@ -114,6 +121,7 @@ class AgentServer:
                 self._active = None
                 self._release_all()
             del self._connections[writer]
+            self._hosts.pop(writer, None)
             writer.close()
             log.info("disconnected %s", peer)
 

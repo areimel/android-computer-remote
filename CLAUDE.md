@@ -61,10 +61,10 @@ The emulator reaches an agent on the build machine at `10.0.2.2:47600`.
 
 Do not claim something works on real hardware unless it is listed here as verified.
 
-- Verified in the Android 15 emulator against the agent in `--dry-run` on the build machine (2026-12-27): pairing, wrong-code refusal, every control in all three skins producing the expected agent log lines, touchpad move/tap/tap-drag, keyboard typing with sticky modifiers, shortcuts, sleep confirmation, phone volume keys, skin choice and auto-connect surviving a restart, automatic reconnect after the agent restarts, demo mode.
+- Verified in the Android 15 emulator against the agent in `--dry-run` on the build machine (2026-12-27): pairing, wrong-code refusal, every control in all three skins producing the expected agent log lines, touchpad move/tap/tap-drag, keyboard typing with sticky modifiers, shortcuts, sleep confirmation, phone volume keys, skin choice and auto-connect surviving a restart, automatic reconnect after the agent restarts, demo mode, a second client taking over (the app shows "In use on another device" and does not fight back), and tap-then-drag sending movement before the button press.
 - Not yet verified: real input injection through `/dev/uinput` (the dry-run backend logs instead), `install.sh`, pop-os, the Pixel 8, behaviour over Tailscale, two-finger touchpad gestures (the emulator test used single touches), touchpad feel and tuning.
 
 ## Testing notes
 
-- This machine has 13 GB of RAM: Gradle and the emulator together can freeze it. Build, run `./gradlew --stop`, then start the emulator with `-memory 1536 -cores 2`.
+- This machine has 13 GB of RAM: Gradle and the emulator together can freeze it. Build, run `./gradlew --stop`, then start the emulator with `-memory 1536 -cores 2`. Add `-no-snapshot`: the headless emulator (`-no-window -gpu swiftshader_indirect`) segfaults when it loads a saved snapshot.
 - Restart a running dry-run agent after changing agent code; a stale agent fails pairing in confusing ways.

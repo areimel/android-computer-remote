@@ -215,6 +215,17 @@ class ServerTest(unittest.IsolatedAsyncioTestCase):
         await asyncio.wait_for(self.server.stop(), 5)
         self.assertTrue(await client.closed())
 
+    async def test_one_host_cannot_hold_many_unpaired_connections(self):
+        held = [await self.connect() for _ in range(4)]
+        extra = Client(*await asyncio.open_connection("127.0.0.1", self.port))
+        self.addCleanup(extra.writer.close)
+        self.assertTrue(await extra.closed())  # refused before any challenge
+        # A paired client does not count against the limit, and pairing still works after.
+        for client in held:
+            client.writer.close()
+        await asyncio.sleep(0.1)
+        await self.pair()
+
     async def test_silent_client_is_dropped_and_its_keys_released(self):
         self.server.idle_timeout = 0.2
         client = await self.pair()
