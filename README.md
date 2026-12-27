@@ -9,6 +9,12 @@ Control a Linux PC from your Android phone like a TV remote, with a touchpad and
 - Three skins (Slate, Grape, Classic), and a new skin is one file
 - Works over Tailscale (plain home WiFi is opt-in); paired with a code so only your phone gets in
 
+| Slate | Grape | Classic |
+|---|---|---|
+| ![Slate skin](docs/screenshots/slate.png) | ![Grape skin](docs/screenshots/grape.png) | ![Classic skin](docs/screenshots/classic.png) |
+
+> **Status: MVP.** Tested in the Android emulator against the agent's dry-run mode, which logs input instead of injecting it. Real input on a PC and use on a real phone are **not yet verified**.
+
 ## How it works
 
 ```

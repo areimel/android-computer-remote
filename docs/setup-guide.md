@@ -121,7 +121,7 @@ The first screen is the computer list. Once connected, the remote screen opens.
 - **Home** sends the Super key, which usually opens the launcher or overview.
 - **Menu** sends Shift+F10, the usual context-menu key.
 - **Media:** play/pause, rewind, fast-forward, previous and next send media keys.
-- **Volume and mute** send the PC's volume keys. The phone's volume buttons are meant to do the same while the remote is on screen. That is planned in the PRD and is not confirmed in the code yet, so check it on your phone.
+- **Volume and mute** send the PC's volume keys. The phone's own volume buttons do the same while the remote is on screen, and repeat while held.
 - **Touchpad:**
   - One finger moves the pointer.
   - Tap clicks the left button.
@@ -134,7 +134,7 @@ The first screen is the computer list. Once connected, the remote screen opens.
 - **Sleep** suspends the PC.
 - **Try without a PC:** on the computer list, this opens the remote with no PC attached. It shows what each press would send, without contacting any PC. It is for looking at the skins and the layout.
 
-Some of these controls may change as the app is built out. The remote screen and skin switching are still being built, so check the screen for the current controls.
+To change the look, tap the palette icon in the top bar and pick Slate, Grape or Classic. The keyboard icon next to it opens the keyboard from any skin. The power key asks before it puts the PC to sleep.
 
 ## 7. Customising shortcuts
 

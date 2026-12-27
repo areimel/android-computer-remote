@@ -20,7 +20,8 @@ App, under `app/src/main/java/com/areimel/couchremote/`:
 - `ui/controls/`: shared controls such as `DPad`, `RemoteButton`, `Rocker`, `Touchpad`, `KeyboardSheet`, `KeyboardKeyRow`, `Haptics`. `KeyPress.kt` holds `remoteKeyPress`, the press, release and repeat gesture every key uses. Pure logic, JVM-tested: `DPadGeometry` (which D-pad direction a finger is in), `TouchpadGestures` (tap, drag, scroll and two-finger gestures), `KeyboardTextDiff` (what to send when the keyboard sheet's text changes: Backspaces plus typeable characters). `ControlsPreview.kt` holds throwaway preview styles.
 - `skin/`: `RemoteSkin`, `SkinStyle`, `SkinTheme`, `SkinRegistry`, and one file per skin (`SlateSkin.kt`, `GrapeSkin.kt`, `ClassicSkin.kt`).
 - `settings/`: saved computers and chosen skin (`SettingsStore`, DataStore), `ComputerJson`, `ConnectScreen`, `ComputerEditor`, `ComputerForm` (the add/edit rules), `ComputerCard`, `ConnectTheme`.
-- `ui/`: currently only `controls/`. The remote screen is still to come. Root: `MainActivity`, `CouchRemoteApp`.
+- `ui/`: `AppViewModel` (settings + connection + `ActionMap`), `CouchRemoteRoot` (connect screen or remote screen), `RemoteScreen`, `RemoteTopBar`, `ConnectionStatus`, `SkinPicker`, `SleepDialog`, `DemoLog`. Root: `MainActivity` (phone volume keys), `CouchRemoteApp`, `AppContainer`.
+- `skin/SkinPreview.kt`: the shared `@Preview` harness for skins.
 - Tests: `app/src/test/` (JVM), mirroring the main packages.
 
 Agent, under `agent/`:
@@ -60,5 +61,10 @@ The emulator reaches an agent on the build machine at `10.0.2.2:47600`.
 
 Do not claim something works on real hardware unless it is listed here as verified.
 
-- Verified: nothing yet (project started 2026-12-27).
-- Not yet verified: real input injection on pop-os, the Pixel 8, behaviour over Tailscale.
+- Verified in the Android 15 emulator against the agent in `--dry-run` on the build machine (2026-12-27): pairing, wrong-code refusal, every control in all three skins producing the expected agent log lines, touchpad move/tap/tap-drag, keyboard typing with sticky modifiers, shortcuts, sleep confirmation, phone volume keys, skin choice and auto-connect surviving a restart, automatic reconnect after the agent restarts, demo mode.
+- Not yet verified: real input injection through `/dev/uinput` (the dry-run backend logs instead), `install.sh`, pop-os, the Pixel 8, behaviour over Tailscale, two-finger touchpad gestures (the emulator test used single touches), touchpad feel and tuning.
+
+## Testing notes
+
+- This machine has 13 GB of RAM: Gradle and the emulator together can freeze it. Build, run `./gradlew --stop`, then start the emulator with `-memory 1536 -cores 2`.
+- Restart a running dry-run agent after changing agent code; a stale agent fails pairing in confusing ways.
